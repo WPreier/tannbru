@@ -1,0 +1,15 @@
+# Beispiel-Hinweis für SeDat (Reverse-Proxy)
+# Path-Prefix /api/ → Upstream tannbru-contact (127.0.0.1:8690)
+# Static /* → Ihre HTML-Site (Seda o. ä.)
+#
+# Konkrete TOML-Syntax der installierten SeDat-Version in deren docs/CONFIG.md nachschlagen.
+#
+# Checkliste:
+# 1) Site → Upstream Static
+# 2) /api/ → http://127.0.0.1:8690
+# 3) Nur HTTPS öffentlich; Ports 8687/8688/8690 nicht öffentlich
+# 4) Body-Limit für /api/contact z. B. 64 KiB
+#
+# Test:
+#   curl -sS http://127.0.0.1:8690/healthz
+#   curl -sS http://127.0.0.1:8690/api/altcha/challenge | head -c 200

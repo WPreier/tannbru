@@ -1,2 +1,67 @@
 # tannbru
-PPC HTML Bridge between static html pages and M-Con Mailservice or Altcha local Captcha Service others will follow
+
+**Wiederverwendbare Bridge** zwischen statischen HTML-Seiten, **ALTCHA** (self-hosted Captcha) und **M-Con** (HMAC-gesicherter Mailversand).
+
+Entstanden aus dem PPCWeb-`ppc-contact`-Muster – hier als eigenständiges Produkt für beliebige Websites.
+
+**Aktuelle Version:** [`VERSION`](VERSION) (`0.1.0.<Patch>`)  
+**GitHub:** https://github.com/WPreier/tannbru  
+**Lokal:** `Meine Ablage\tannbru`
+
+## Architektur
+
+```
+Browser (static HTML)
+   │  GET  /api/altcha/challenge
+   │  POST /api/contact  { …, altcha }
+   ▼
+Reverse-Proxy (TLS)
+   └── /api/*  →  tannbru-contact 127.0.0.1:8690
+                      ├─ ALTCHA CreateChallenge / VerifySolution
+                      └─ HMAC → M-Con → SMTP / Graph / …
+```
+
+## Schnellstart
+
+| Schritt | Doku |
+|---|---|
+| Installieren & updaten | [`docs/INSTALL.md`](docs/INSTALL.md) |
+| API | [`docs/API.md`](docs/API.md) |
+| Frontend einbauen | [`docs/FRONTEND.md`](docs/FRONTEND.md) |
+| HTML-Beispiel | [`examples/static-form/`](examples/static-form/) |
+| Projektpflege | [`DOKUMENTATION.md`](DOKUMENTATION.md) |
+
+```bash
+cd contact
+go mod tidy
+go build -ldflags "-X main.Version=$(cat ../VERSION)" -o tannbru-contact .
+./tannbru-contact -config config.example.yaml   # Secrets vorher setzen!
+```
+
+## Struktur
+
+```
+tannbru/
+├── VERSION / CHANGELOG.md / README.md / DOKUMENTATION.md
+├── contact/                 ← Go-Dienst tannbru-contact
+│   ├── main.go
+│   ├── config.example.yaml
+│   └── build.sh / build.ps1
+├── deploy/                  ← systemd, M-Con-/SeDat-Vorlagen
+├── docs/
+└── examples/static-form/    ← fertiges Minimal-Formular + ALTCHA-Widget
+```
+
+## Versionierung
+
+Schema: `0.1.0.<Patchnummer>` – Patch startet bei **1** und wird bei jeder Veröffentlichung erhöht.
+
+## Verwandte Projekte
+
+- M-Con: https://github.com/WPreier/M-Con  
+- Referenz-Einsatz ppc.at: https://github.com/WPreier/PPCWeb  
+- ALTCHA: https://altcha.org  
+
+## License
+
+Proprietary – Penguin Power Communication / Ing. Wolfgang Preier

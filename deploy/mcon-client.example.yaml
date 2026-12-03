@@ -1,0 +1,20 @@
+# Ausschnitt für /etc/mcon/mcon.yaml – Client für tannbru-contact
+# Vollständige Basis: https://github.com/WPreier/M-Con
+
+clients:
+  tannbru:
+    allowed_from:
+      - noreply@example.at
+    allowed_providers: []
+    max_recipients: 5
+    max_message_bytes: 1048576
+    max_attachments: 0
+    rate_limit:
+      rps: 2
+      burst: 5
+    webhook_url: ""
+
+# In secrets.yaml:
+# clients:
+#   tannbru:
+#     hmac_secret: "<gleich wie tannbru-contact mcon.hmac_secret>"

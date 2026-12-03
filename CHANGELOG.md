@@ -1,0 +1,23 @@
+# Changelog – tannbru
+
+Alle Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
+
+**Versionsschema:** `0.1.0.<Patchnummer>`  
+Beispiel: `0.1.0.1` = erste Patch-Veröffentlichung.
+
+Bei jeder Veröffentlichung:
+1. Patchnummer in `VERSION` erhöhen
+2. Eintrag hier mit **Datum** und **Versionsnummer**
+3. Optional: `git tag v0.1.0.x` und pushen
+
+---
+
+## [0.1.0.1] – 2026-12-03
+
+### Added
+- Go-Dienst `contact/tannbru-contact`: ALTCHA Challenge/Verify, Kontakt-API, HMAC → M-Con
+- Konfigurierbare Site (`site_name`, `subject_prefix`, Topics, M-Con-Tags/Metadata, Origins)
+- Env-Overrides `TANNBRU_*` inkl. Aliase `PPC_CONTACT_*`
+- Deploy: systemd Unit, M-Con-/SeDat-Vorlagen
+- Doku: INSTALL, API, FRONTEND, DOKUMENTATION
+- Beispiel `examples/static-form/` inkl. vendored ALTCHA 1.2.0 Widget

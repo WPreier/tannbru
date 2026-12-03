@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tannbru – Kontaktbeispiel</title>
+  <link rel="stylesheet" href="style.css">
+  <script async defer src="assets/js/altcha.min.js" type="module"></script>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Kontakt (tannbru Beispiel)</h1>
+    <p class="lead">Statisches HTML → ALTCHA → tannbru-contact → M-Con</p>
+
+    <form id="contact-form" class="form" novalidate>
+      <input type="hidden" id="issued_at" name="issued_at" value="">
+
+      <div class="hp" aria-hidden="true">
+        <label for="website">Website</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <label>Name *
+        <input name="name" required maxlength="120" autocomplete="name">
+      </label>
+      <label>E-Mail *
+        <input name="email" type="email" required maxlength="200" autocomplete="email">
+      </label>
+      <label>Telefon
+        <input name="phone" maxlength="40" autocomplete="tel">
+      </label>
+      <label>Thema
+        <select name="topic">
+          <option value="sonstiges">Sonstiges</option>
+          <option value="rueckruf">Rückruf</option>
+          <option value="security">Security</option>
+          <option value="administration">Administration</option>
+        </select>
+      </label>
+      <label>Nachricht *
+        <textarea name="message" required maxlength="5000" rows="6"></textarea>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="privacy" name="privacy" required>
+        <span>Ich willige in die Verarbeitung zur Bearbeitung meiner Anfrage ein. *</span>
+      </label>
+
+      <div class="altcha-box">
+        <altcha-widget
+          challengeurl="/api/altcha/challenge"
+          name="altcha"
+          language="de"
+          hidelogo
+          refetchonexpire
+          strings='{"label":"Ich bin kein Bot","verifying":"Wird geprüft…","verified":"Geprüft","error":"Prüfung fehlgeschlagen"}'
+        ></altcha-widget>
+      </div>
+      <p id="altcha-help" class="status err" hidden></p>
+      <p id="contact-status" class="status" hidden></p>
+      <button type="submit" id="contact-submit">Nachricht senden</button>
+    </form>
+  </main>
+  <script src="contact.js"></script>
+</body>
+</html>

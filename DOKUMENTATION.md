@@ -1,0 +1,101 @@
+# Dokumentation – tannbru
+
+Stand: **2026-12-03** · Version: [`VERSION`](VERSION)
+
+**Install:** [`docs/INSTALL.md`](docs/INSTALL.md)  
+**API:** [`docs/API.md`](docs/API.md)  
+**Frontend:** [`docs/FRONTEND.md`](docs/FRONTEND.md)
+
+---
+
+## 1. Zweck
+
+`tannbru-contact` ist die **sichere Schnittstelle** zwischen:
+
+1. einer **statischen HTML-Seite** (Formular),
+2. **ALTCHA** (self-hosted Proof-of-Work Captcha),
+3. **M-Con** (HMAC-signierter Mailversand).
+
+Das HMAC-Secret von M-Con darf nie im Browser liegen – deshalb signiert nur der Server-Dienst.
+
+Referenz-Implementierung in PPCWeb (`server/contact-bridge`); tannbru ist die **wiederverwendbare** Variante für andere Sites.
+
+---
+
+## 2. Lokal ↔ GitHub
+
+| | |
+|---|---|
+| Lokaler Pfad | `…\Meine Ablage\tannbru` |
+| Remote | `origin` → https://github.com/WPreier/tannbru.git |
+| Branch | `main` |
+| Schema | `0.1.0.<Patch>` |
+
+```powershell
+git remote -v
+git status -sb
+Get-Content VERSION
+```
+
+---
+
+## 3. Versionierung / Release-Checkliste
+
+1. Änderungen vornehmen  
+2. `VERSION` erhöhen (z. B. `0.1.0.1` → `0.1.0.2`)  
+3. `CHANGELOG.md` oben ergänzen  
+4. Doku-Stand/Beispiele anpassen falls nötig  
+5. ZIP-Backup außerhalb des Repos (optional, empfohlen)  
+6. Commit, Tag `v0.1.0.x`, Push  
+
+---
+
+## 4. Konfiguration (Wichtigstes)
+
+Datei: `/etc/tannbru-contact/config.yaml` (siehe `contact/config.example.yaml`)
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `listen` | nur Loopback, Default `127.0.0.1:8690` |
+| `site_name` | Text in Mail-Body |
+| `subject_prefix` | Betreff-Prefix |
+| `altcha_secret` | ALTCHA HMAC (≥16) |
+| `mcon.*` | Base-URL, Key-ID, HMAC, From/To |
+| `allowed_origins` | CORS / Origin-Check |
+| `allowed_topics` | Whitelist Themen (leer = freier Text) |
+| `form_min_seconds` | Anti-Bot Timing |
+
+Env: `TANNBRU_CONTACT_CONFIG`, `TANNBRU_ALTCHA_SECRET`, `TANNBRU_MCON_HMAC`, `TANNBRU_MCON_URL`  
+Aliase kompatibel zu PPCWeb: `PPC_CONTACT_*`.
+
+---
+
+## 5. Endpunkte
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/healthz` | Liveness |
+| GET | `/version` | Versions-JSON |
+| GET | `/api/altcha/challenge` | ALTCHA Challenge |
+| POST | `/api/contact` | Formular → Verify → M-Con |
+
+Details: [`docs/API.md`](docs/API.md)
+
+---
+
+## 6. Einbau in eine andere Lösung
+
+1. Repo klonen oder Binary bauen  
+2. Config + Secrets + M-Con-Client  
+3. systemd / Prozess starten  
+4. Proxy: `/api/` → Dienst  
+5. Formular aus `examples/static-form/` übernehmen und anpassen  
+
+---
+
+## 7. Sicherheit
+
+- Keine öffentlichen Ports für den Dienst  
+- Secrets nicht committen  
+- Rate-Limit, Honeypot, Timing, Origin  
+- systemd Hardening in `deploy/tannbru-contact.service`  

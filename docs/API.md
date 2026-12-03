@@ -1,0 +1,78 @@
+# tannbru-contact API
+
+Basis-URL hinter dem Proxy typisch `https://Ihre-Domain` mit Pfaden `/api/…`.  
+Direkt am Dienst (nur Loopback): `http://127.0.0.1:8690`.
+
+---
+
+## `GET /healthz`
+
+Antwort: `200` Text `ok`
+
+---
+
+## `GET /version`
+
+```json
+{"version":"0.1.0.1","service":"tannbru-contact"}
+```
+
+---
+
+## `GET /api/altcha/challenge`
+
+Erzeugt eine ALTCHA-Challenge (JSON). CORS laut `allowed_origins`.
+
+Erwartung: Felder `algorithm`, `challenge`, `salt`, `signature`, `maxNumber`, …
+
+---
+
+## `POST /api/contact`
+
+`Content-Type: application/json`, Body max. 64 KiB.
+
+### Request
+
+```json
+{
+  "name": "Max Muster",
+  "email": "max@example.at",
+  "phone": "+43 …",
+  "topic": "sonstiges",
+  "message": "Hallo …",
+  "privacy": true,
+  "website": "",
+  "altcha": "<Lösung vom Widget>",
+  "issued_at": 1733220000
+}
+```
+
+| Feld | Pflicht | Hinweis |
+|---|---|---|
+| `name` | ja | 1–120 Zeichen |
+| `email` | ja | gültige Adresse |
+| `message` | ja | 1–5000 Zeichen |
+| `privacy` | ja | muss `true` |
+| `altcha` | ja | VerifySolution serverseitig |
+| `issued_at` | ja | Unix-Sekunden beim Formular-Laden |
+| `phone` | nein | max. 40 |
+| `topic` | nein | wenn `allowed_topics` gesetzt: nur diese Werte |
+| `website` | nein | **Honeypot** – wenn nicht leer: still `202`, keine Mail |
+
+### Antworten
+
+| HTTP | `error` / Status | Bedeutung |
+|---|---|---|
+| 202 | `status: accepted` (+ optional `id`) | OK / Honeypot |
+| 400 | `invalid_json`, `privacy_required`, `invalid_*`, `too_fast`, `form_expired`, `captcha_failed`, `captcha_required` | Validierung |
+| 403 | `forbidden` | Origin nicht erlaubt |
+| 429 | `rate_limited` | zu viele Requests / IP |
+| 502 | `send_failed` | M-Con-Fehler |
+
+---
+
+## Sicherheit
+
+- Listen nur Loopback
+- HMAC-Secret für M-Con und ALTCHA nur serverseitig
+- Rate-Limit, Timing, Honeypot, Origin-Check
