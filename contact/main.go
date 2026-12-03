@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Ing. Wolfgang Preier
+//
 // tannbru-contact: Bridge zwischen statischem HTML-Formular, ALTCHA und M-Con.
 // Lauscht nur auf Loopback; Reverse-Proxy (z. B. SeDat) leitet /api/* hierher.
 package main

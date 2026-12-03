@@ -42,6 +42,7 @@ go build -ldflags "-X main.Version=$(cat ../VERSION)" -o tannbru-contact .
 
 ```
 tannbru/
+├── LICENSE / NOTICE
 ├── VERSION / CHANGELOG.md / README.md / DOKUMENTATION.md
 ├── contact/                 ← Go-Dienst tannbru-contact
 │   ├── main.go
@@ -62,6 +63,10 @@ Schema: `0.1.0.<Patchnummer>` – Patch startet bei **1** und wird bei jeder Ver
 - Referenz-Einsatz ppc.at: https://github.com/WPreier/PPCWeb  
 - ALTCHA: https://altcha.org  
 
-## License
+## Lizenz
 
-Proprietary – Penguin Power Communication / Ing. Wolfgang Preier
+Copyright 2026 Ing. Wolfgang Preier.
+
+Open Source unter der [Apache License 2.0](LICENSE): nutzen, ändern und weitergeben, so wie es ist, ohne Gewährleistung. Bedingung ist, die Lizenz und die Hinweise in [`NOTICE`](NOTICE) beizubehalten und Änderungen an Dateien zu kennzeichnen.
+
+`examples/static-form/assets/js/altcha.min.js` ist ALTCHA 1.2.0 und bleibt unter der MIT-Lizenz.

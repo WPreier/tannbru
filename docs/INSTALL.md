@@ -24,7 +24,7 @@ sudo mkdir -p /opt/tannbru
 sudo chown "$USER":"$USER" /opt/tannbru
 git clone https://github.com/WPreier/tannbru.git /opt/tannbru
 cd /opt/tannbru
-git checkout v0.1.0.2
+git checkout v0.1.0.3
 ```
 
 ---
@@ -43,7 +43,7 @@ Windows (Cross-Compile):
 ```powershell
 cd contact
 $env:GOOS="linux"; $env:GOARCH="amd64"
-go build -ldflags "-X main.Version=0.1.0.2" -o tannbru-contact .
+go build -ldflags "-X main.Version=0.1.0.3" -o tannbru-contact .
 scp .\tannbru-contact USER@SERVER:/tmp/
 ```
 

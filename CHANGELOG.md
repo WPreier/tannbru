@@ -12,6 +12,13 @@ Bei jeder Veröffentlichung:
 
 ---
 
+## [0.1.0.3] – 2026-12-03
+
+### Changed
+- Lizenz: Apache License 2.0, Copyright 2026 Ing. Wolfgang Preier. ALTCHA-Widget bleibt MIT (`NOTICE`)
+
+---
+
 ## [0.1.0.2] – 2026-12-03
 
 ### Fixed

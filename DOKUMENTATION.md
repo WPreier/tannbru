@@ -1,7 +1,8 @@
 # Dokumentation – tannbru
 
-Stand: **2026-12-03** · Version: [`VERSION`](VERSION) (`0.1.0.2`)
+Stand: **2026-12-03** · Version: [`VERSION`](VERSION) (`0.1.0.3`)
 
+**Lizenz:** [Apache License 2.0](LICENSE) · Copyright 2026 Ing. Wolfgang Preier · [`NOTICE`](NOTICE)  
 **Install:** [`docs/INSTALL.md`](docs/INSTALL.md)  
 **API:** [`docs/API.md`](docs/API.md)  
 **Frontend:** [`docs/FRONTEND.md`](docs/FRONTEND.md)

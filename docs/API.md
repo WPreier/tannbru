@@ -14,7 +14,7 @@ Antwort: `200` Text `ok`
 ## `GET /version`
 
 ```json
-{"version":"0.1.0.2","service":"tannbru-contact"}
+{"version":"0.1.0.3","service":"tannbru-contact"}
 ```
 
 ---
