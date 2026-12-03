@@ -10,7 +10,7 @@ Aktuelle Version: Datei [`VERSION`](../VERSION) / Tag `v0.1.0.x`
 ## 0. Voraussetzungen
 
 - Linux, SSH + `sudo`
-- Go **1.23+** (zum Bauen) oder fertiges Binary von Build-Maschine
+- Go **1.24+** (zum Bauen) oder fertiges Binary von Build-Maschine
 - Laufendes **M-Con** (https://github.com/WPreier/M-Con)
 - Reverse-Proxy (SeDat/Nginx/Caddy) für TLS + `/api/`-Routing
 - Statische Website mit Formular (siehe [`FRONTEND.md`](FRONTEND.md) und `examples/static-form/`)
@@ -24,7 +24,7 @@ sudo mkdir -p /opt/tannbru
 sudo chown "$USER":"$USER" /opt/tannbru
 git clone https://github.com/WPreier/tannbru.git /opt/tannbru
 cd /opt/tannbru
-git checkout v0.1.0.1
+git checkout v0.1.0.2
 ```
 
 ---
@@ -43,7 +43,7 @@ Windows (Cross-Compile):
 ```powershell
 cd contact
 $env:GOOS="linux"; $env:GOARCH="amd64"
-go build -ldflags "-X main.Version=0.1.0.1" -o tannbru-contact .
+go build -ldflags "-X main.Version=0.1.0.2" -o tannbru-contact .
 scp .\tannbru-contact USER@SERVER:/tmp/
 ```
 
@@ -65,6 +65,8 @@ openssl rand -hex 24   # mcon.hmac_secret (= M-Con clients.tannbru.hmac_secret)
 
 sudo nano /etc/tannbru-contact/config.yaml
 # site_name, from/to, allowed_origins, Secrets setzen
+# mcon.base_url: http://127.0.0.1:8687 nur wenn M-Con dort ohne TLS lauscht,
+# sonst die https-URL des Listeners.
 ```
 
 M-Con-Client anlegen: Vorlagen in `deploy/mcon-client.example.yaml` und `deploy/mcon-secrets.example.yaml`.
@@ -88,7 +90,16 @@ Ohne M-Con vorübergehend: in der Unit `Requires=mcon.service` → `Wants=mcon.s
 
 ## 5. Proxy `/api/`
 
-SeDat-Hinweis: `deploy/sedat-snippet.toml`.  
+SeDat: `deploy/sedat-snippet.toml`. `[proxy_protocol] outbound = "v2"` ist global. tannbru liest die Browser-Adresse daraus. `trust_real_ip` bleibt `false`.
+
+Nginx oder Caddy, die `X-Real-IP` auf die Browser-Adresse setzen und einen mitgeschickten Wert überschreiben:
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+```
+
+Dazu in der tannbru-Config `trust_real_ip: true`. Ohne das gilt hinter dem Proxy für alle die Socket-Adresse `127.0.0.1`.
+
 Danach öffentlich prüfen:
 
 ```bash

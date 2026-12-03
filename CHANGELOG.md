@@ -12,6 +12,18 @@ Bei jeder Veröffentlichung:
 
 ---
 
+## [0.1.0.2] – 2026-12-03
+
+### Fixed
+- Client-IP: optionales PROXY Protocol; `X-Real-IP` nur mit `trust_real_ip` und Loopback-Socket
+- `allowed_origins` lehnt Requests ohne passenden `Origin` oder `Referer` ab
+- ALTCHA-Challenge setzt `expires` aus `altcha_expires_seconds`
+- Rate-Limit: Token-Bucket (`rps`/`burst`) und Fenster (`per_ip_max`) gelten beide
+- E-Mail muss die nackte Adresse sein, sonst `invalid_email` (wie M-Con)
+- HTML-Mail behält Zeilenumbrüche als `<br>`
+
+---
+
 ## [0.1.0.1] – 2026-12-03
 
 ### Added

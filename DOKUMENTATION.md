@@ -1,6 +1,6 @@
 # Dokumentation – tannbru
 
-Stand: **2026-12-03** · Version: [`VERSION`](VERSION)
+Stand: **2026-12-03** · Version: [`VERSION`](VERSION) (`0.1.0.2`)
 
 **Install:** [`docs/INSTALL.md`](docs/INSTALL.md)  
 **API:** [`docs/API.md`](docs/API.md)  
@@ -61,9 +61,13 @@ Datei: `/etc/tannbru-contact/config.yaml` (siehe `contact/config.example.yaml`)
 | `subject_prefix` | Betreff-Prefix |
 | `altcha_secret` | ALTCHA HMAC (≥16) |
 | `mcon.*` | Base-URL, Key-ID, HMAC, From/To |
-| `allowed_origins` | CORS / Origin-Check |
+| `allowed_origins` | CORS und Pflicht-Origin; ohne Origin zählt nur ein passender Referer |
 | `allowed_topics` | Whitelist Themen (leer = freier Text) |
-| `form_min_seconds` | Anti-Bot Timing |
+| `form_min_seconds` | Anti-Bot Timing (Client-Zeitstempel) |
+| `altcha_expires_seconds` | Ablauf der Challenge, Default 600 |
+| `trust_real_ip` | `X-Real-IP` nur von Loopback; Default false. SeDat nutzt PROXY v2 |
+| `rate_limit.rps` / `burst` | Token-Bucket pro IP; `rps: 0` schaltet ihn ab |
+| `rate_limit.per_ip_*` | hartes Fenster pro IP |
 
 Env: `TANNBRU_CONTACT_CONFIG`, `TANNBRU_ALTCHA_SECRET`, `TANNBRU_MCON_HMAC`, `TANNBRU_MCON_URL`  
 Aliase kompatibel zu PPCWeb: `PPC_CONTACT_*`.
@@ -97,5 +101,6 @@ Details: [`docs/API.md`](docs/API.md)
 
 - Keine öffentlichen Ports für den Dienst  
 - Secrets nicht committen  
-- Rate-Limit, Honeypot, Timing, Origin  
+- Rate-Limit (Bucket und Fenster), Honeypot, Timing, Origin  
+- Client-IP über PROXY Protocol; `X-Real-IP` nur mit `trust_real_ip`  
 - systemd Hardening in `deploy/tannbru-contact.service`  

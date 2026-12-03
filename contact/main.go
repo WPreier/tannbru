@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -22,6 +23,7 @@ import (
 	"time"
 
 	altcha "github.com/altcha-org/altcha-lib-go"
+	"github.com/pires/go-proxyproto"
 	"gopkg.in/yaml.v3"
 )
 
@@ -29,19 +31,22 @@ import (
 var Version = "dev"
 
 type Config struct {
-	Listen            string            `yaml:"listen"`
-	SiteName          string            `yaml:"site_name"`
-	SubjectPrefix     string            `yaml:"subject_prefix"`
-	AltchaSecret      string            `yaml:"altcha_secret"`
-	AltchaMaxNumber   int               `yaml:"altcha_max_number"`
-	AltchaExpiresSecs int               `yaml:"altcha_expires_seconds"`
-	MCon              MConCfg           `yaml:"mcon"`
-	AllowedTopics     []string          `yaml:"allowed_topics"`
-	RateLimit         RateCfg           `yaml:"rate_limit"`
-	FormMinSeconds    int               `yaml:"form_min_seconds"`
-	FormMaxSeconds    int               `yaml:"form_max_seconds"`
-	AllowedOrigins    []string          `yaml:"allowed_origins"`
+	Listen            string   `yaml:"listen"`
+	SiteName          string   `yaml:"site_name"`
+	SubjectPrefix     string   `yaml:"subject_prefix"`
+	AltchaSecret      string   `yaml:"altcha_secret"`
+	AltchaMaxNumber   int      `yaml:"altcha_max_number"`
+	AltchaExpiresSecs int      `yaml:"altcha_expires_seconds"`
+	MCon              MConCfg  `yaml:"mcon"`
+	AllowedTopics     []string `yaml:"allowed_topics"`
+	RateLimit         RateCfg  `yaml:"rate_limit"`
+	FormMinSeconds    int      `yaml:"form_min_seconds"`
+	FormMaxSeconds    int      `yaml:"form_max_seconds"`
+	AllowedOrigins    []string `yaml:"allowed_origins"`
+	TrustRealIP       bool     `yaml:"trust_real_ip"`
 }
+
+type ctxProxyClient struct{}
 
 type MConCfg struct {
 	BaseURL        string            `yaml:"base_url"`
@@ -75,7 +80,9 @@ type contactRequest struct {
 }
 
 type ipBucket struct {
-	times []time.Time
+	times   []time.Time
+	tokens  float64
+	updated time.Time
 }
 
 func main() {
@@ -122,11 +129,7 @@ func main() {
 			return
 		}
 		setCORS(w, cfg, r)
-		ch, err := altcha.CreateChallenge(altcha.ChallengeOptions{
-			Algorithm: altcha.SHA256,
-			HMACKey:   cfg.AltchaSecret,
-			MaxNumber: int64(cfg.AltchaMaxNumber),
-		})
+		ch, err := newAltchaChallenge(cfg)
 		if err != nil {
 			log.Printf("altcha challenge: %v", err)
 			http.Error(w, "challenge failed", http.StatusInternalServerError)
@@ -151,7 +154,7 @@ func main() {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
 			return
 		}
-		ip := clientIP(r)
+		ip := clientIP(r, cfg.TrustRealIP)
 		if !limiter.allow(ip) {
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 			return
@@ -170,10 +173,12 @@ func main() {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "privacy_required"})
 			return
 		}
-		if err := validateFields(cfg, req); err != nil {
+		email, err := validateFields(cfg, req)
+		if err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
+		req.Email = email
 		now := time.Now().Unix()
 		if req.IssuedAt <= 0 || now-req.IssuedAt < int64(cfg.FormMinSeconds) {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too_fast"})
@@ -206,16 +211,26 @@ func main() {
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "accepted", "id": msgID})
 	})
 
+	ln, err := net.Listen("tcp", cfg.Listen)
+	if err != nil {
+		log.Fatal(err)
+	}
+	ln = &proxyproto.Listener{Listener: ln}
 	srv := &http.Server{
-		Addr:              cfg.Listen,
 		Handler:           securityHeaders(mux),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
+		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
+			if pc, ok := c.(*proxyproto.Conn); ok && pc.ProxyHeader() != nil {
+				return context.WithValue(ctx, ctxProxyClient{}, true)
+			}
+			return ctx
+		},
 	}
 	log.Printf("tannbru-contact %s listening on %s (site=%s)", Version, cfg.Listen, cfg.SiteName)
-	log.Fatal(srv.ListenAndServe())
+	log.Fatal(srv.Serve(ln))
 }
 
 func firstNonEmpty(vals ...string) string {
@@ -265,6 +280,9 @@ func loadConfig(path string) (Config, error) {
 	}
 	if c.RateLimit.PerIPMax == 0 {
 		c.RateLimit.PerIPMax = 5
+	}
+	if c.RateLimit.RPS > 0 && c.RateLimit.Burst <= 0 {
+		c.RateLimit.Burst = 3
 	}
 	if len(c.MCon.Tags) == 0 {
 		c.MCon.Tags = []string{"tannbru", "contact"}
@@ -319,17 +337,17 @@ func originOK(cfg Config, r *http.Request) bool {
 		return true
 	}
 	o := r.Header.Get("Origin")
-	if o == "" {
-		ref := r.Header.Get("Referer")
+	if o != "" {
 		for _, a := range cfg.AllowedOrigins {
-			if strings.HasPrefix(ref, a) {
+			if o == a {
 				return true
 			}
 		}
-		return true
+		return false
 	}
+	ref := r.Header.Get("Referer")
 	for _, a := range cfg.AllowedOrigins {
-		if o == a {
+		if ref == a || strings.HasPrefix(ref, a+"/") || strings.HasPrefix(ref, a+"?") {
 			return true
 		}
 	}
@@ -356,27 +374,29 @@ func setCORS(w http.ResponseWriter, cfg Config, r *http.Request) {
 	}
 }
 
-func validateFields(cfg Config, req contactRequest) error {
+func validateFields(cfg Config, req contactRequest) (string, error) {
 	name := strings.TrimSpace(req.Name)
 	email := strings.TrimSpace(req.Email)
 	msg := strings.TrimSpace(req.Message)
 	if name == "" || len(name) > 120 {
-		return fmt.Errorf("invalid_name")
+		return "", fmt.Errorf("invalid_name")
 	}
-	if _, err := mail.ParseAddress(email); err != nil || len(email) > 200 {
-		return fmt.Errorf("invalid_email")
+	addr, err := mail.ParseAddress(email)
+	if err != nil || len(email) > 200 || !strings.EqualFold(addr.Address, email) {
+		return "", fmt.Errorf("invalid_email")
 	}
+	email = addr.Address
 	if msg == "" || len(msg) > 5000 {
-		return fmt.Errorf("invalid_message")
+		return "", fmt.Errorf("invalid_message")
 	}
 	if len(req.Phone) > 40 {
-		return fmt.Errorf("invalid_phone")
+		return "", fmt.Errorf("invalid_phone")
 	}
 	if strings.ContainsAny(name+req.Phone+req.Topic, "\r\n") {
-		return fmt.Errorf("invalid_chars")
+		return "", fmt.Errorf("invalid_chars")
 	}
 	if req.Altcha == "" {
-		return fmt.Errorf("captcha_required")
+		return "", fmt.Errorf("captcha_required")
 	}
 	if len(cfg.AllowedTopics) > 0 {
 		t := strings.TrimSpace(req.Topic)
@@ -388,10 +408,20 @@ func validateFields(cfg Config, req contactRequest) error {
 			}
 		}
 		if !ok && t != "" {
-			return fmt.Errorf("invalid_topic")
+			return "", fmt.Errorf("invalid_topic")
 		}
 	}
-	return nil
+	return email, nil
+}
+
+func newAltchaChallenge(cfg Config) (altcha.Challenge, error) {
+	exp := time.Now().Add(time.Duration(cfg.AltchaExpiresSecs) * time.Second)
+	return altcha.CreateChallenge(altcha.ChallengeOptions{
+		Algorithm: altcha.SHA256,
+		HMACKey:   cfg.AltchaSecret,
+		MaxNumber: int64(cfg.AltchaMaxNumber),
+		Expires:   &exp,
+	})
 }
 
 func safeTopic(cfg Config, t string) string {
@@ -432,6 +462,9 @@ func formatMailHTML(cfg Config, req contactRequest) string {
 		r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
 		return r.Replace(s)
 	}
+	msg := esc(strings.TrimSpace(req.Message))
+	msg = strings.ReplaceAll(msg, "\r\n", "\n")
+	msg = strings.ReplaceAll(msg, "\n", "<br>\n")
 	return fmt.Sprintf(
 		"<p><strong>Neue Kontaktanfrage</strong> (%s)</p><ul><li>Name: %s</li><li>E-Mail: %s</li><li>Telefon: %s</li><li>Thema: %s</li></ul><p>%s</p>",
 		esc(cfg.SiteName),
@@ -439,7 +472,7 @@ func formatMailHTML(cfg Config, req contactRequest) string {
 		esc(strings.TrimSpace(req.Email)),
 		esc(strings.TrimSpace(req.Phone)),
 		esc(safeTopic(cfg, req.Topic)),
-		esc(strings.TrimSpace(req.Message)),
+		msg,
 	)
 }
 
@@ -505,15 +538,39 @@ func randomNonce(n int) string {
 	return hex.EncodeToString(b)
 }
 
-func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Real-IP"); xff != "" {
-		return strings.TrimSpace(strings.Split(xff, ",")[0])
+func clientIP(r *http.Request, trustRealIP bool) string {
+	host := remoteHost(r.RemoteAddr)
+	if _, ok := r.Context().Value(ctxProxyClient{}).(bool); ok {
+		return host
 	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
+	if trustRealIP {
+		if peer := net.ParseIP(host); peer != nil && peer.IsLoopback() {
+			if ip := singleIPHeader(r.Header.Get("X-Real-IP")); ip != "" {
+				return ip
+			}
+		}
 	}
 	return host
+}
+
+func remoteHost(addr string) string {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return addr
+	}
+	return host
+}
+
+func singleIPHeader(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" || strings.Contains(v, ",") {
+		return ""
+	}
+	ip := net.ParseIP(v)
+	if ip == nil {
+		return ""
+	}
+	return ip.String()
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -540,9 +597,15 @@ func truncate(s string, n int) string {
 }
 
 func newIPLimiter(cfg RateCfg) *ipLimiter {
+	burst := cfg.Burst
+	if cfg.RPS > 0 && burst < 1 {
+		burst = 3
+	}
 	return &ipLimiter{
 		window: time.Duration(cfg.PerIPWindowSeconds) * time.Second,
 		max:    cfg.PerIPMax,
+		rps:    cfg.RPS,
+		burst:  burst,
 		m:      map[string]*ipBucket{},
 	}
 }
@@ -551,6 +614,8 @@ type ipLimiter struct {
 	mu     sync.Mutex
 	window time.Duration
 	max    int
+	rps    float64
+	burst  int
 	m      map[string]*ipBucket
 }
 
@@ -558,9 +623,14 @@ func (l *ipLimiter) allow(ip string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := time.Now()
+	l.prune(now)
 	b := l.m[ip]
 	if b == nil {
-		b = &ipBucket{}
+		start := float64(l.burst)
+		if l.rps <= 0 {
+			start = 0
+		}
+		b = &ipBucket{tokens: start, updated: now}
 		l.m[ip] = b
 	}
 	cut := now.Add(-l.window)
@@ -571,9 +641,46 @@ func (l *ipLimiter) allow(ip string) bool {
 		}
 	}
 	b.times = kept
+	if l.rps > 0 {
+		refill(b, l.rps, l.burst, now)
+		if b.tokens < 1 {
+			return false
+		}
+	}
 	if len(b.times) >= l.max {
 		return false
 	}
+	if l.rps > 0 {
+		b.tokens--
+	}
 	b.times = append(b.times, now)
 	return true
+}
+
+func refill(b *ipBucket, rps float64, burst int, now time.Time) {
+	elapsed := now.Sub(b.updated).Seconds()
+	if elapsed > 0 {
+		b.tokens += elapsed * rps
+	}
+	if b.tokens > float64(burst) {
+		b.tokens = float64(burst)
+	}
+	b.updated = now
+}
+
+func (l *ipLimiter) prune(now time.Time) {
+	cut := now.Add(-l.window)
+	for ip, b := range l.m {
+		fresh := false
+		for _, t := range b.times {
+			if t.After(cut) {
+				fresh = true
+				break
+			}
+		}
+		idle := l.rps <= 0 || (b.tokens >= float64(l.burst) && b.updated.Before(cut))
+		if !fresh && idle {
+			delete(l.m, ip)
+		}
+	}
 }

@@ -14,7 +14,7 @@ Antwort: `200` Text `ok`
 ## `GET /version`
 
 ```json
-{"version":"0.1.0.1","service":"tannbru-contact"}
+{"version":"0.1.0.2","service":"tannbru-contact"}
 ```
 
 ---
@@ -22,6 +22,8 @@ Antwort: `200` Text `ok`
 ## `GET /api/altcha/challenge`
 
 Erzeugt eine ALTCHA-Challenge (JSON). CORS laut `allowed_origins`.
+
+`salt` enthält `expires` (Unix-Sekunden) aus `altcha_expires_seconds` (Default 600). Das Widget kann mit `refetchonexpire` neu laden. `VerifySolution` lehnt abgelaufene Lösungen ab.
 
 Erwartung: Felder `algorithm`, `challenge`, `salt`, `signature`, `maxNumber`, …
 
@@ -50,7 +52,7 @@ Erwartung: Felder `algorithm`, `challenge`, `salt`, `signature`, `maxNumber`, �
 | Feld | Pflicht | Hinweis |
 |---|---|---|
 | `name` | ja | 1–120 Zeichen |
-| `email` | ja | gültige Adresse |
+| `email` | ja | nackte Adresse (`max@example.at`). `Name <…>` ist `invalid_email` |
 | `message` | ja | 1–5000 Zeichen |
 | `privacy` | ja | muss `true` |
 | `altcha` | ja | VerifySolution serverseitig |
@@ -65,8 +67,8 @@ Erwartung: Felder `algorithm`, `challenge`, `salt`, `signature`, `maxNumber`, �
 |---|---|---|
 | 202 | `status: accepted` (+ optional `id`) | OK / Honeypot |
 | 400 | `invalid_json`, `privacy_required`, `invalid_*`, `too_fast`, `form_expired`, `captcha_failed`, `captcha_required` | Validierung |
-| 403 | `forbidden` | Origin nicht erlaubt |
-| 429 | `rate_limited` | zu viele Requests / IP |
+| 403 | `forbidden` | `Origin` fehlt oder passt nicht. Ohne `Origin` zählt `Referer` nur bei exaktem Origin oder Prefix `Origin/` bzw. `Origin?`. Leeres `allowed_origins` lässt alles zu |
+| 429 | `rate_limited` | Token-Bucket (`rps`/`burst`) oder Fenster (`per_ip_max`) |
 | 502 | `send_failed` | M-Con-Fehler |
 
 ---
@@ -76,3 +78,6 @@ Erwartung: Felder `algorithm`, `challenge`, `salt`, `signature`, `maxNumber`, �
 - Listen nur Loopback
 - HMAC-Secret für M-Con und ALTCHA nur serverseitig
 - Rate-Limit, Timing, Honeypot, Origin-Check
+- Client-IP aus PROXY Protocol, sonst Socket. `X-Real-IP` nur bei `trust_real_ip: true` und Loopback-Verbindung, genau eine Adresse ohne Komma
+
+`rps: 0` schaltet den Token-Bucket ab. Das Fenster bleibt. `rps` > 0 und `burst` 0 wird zu Burst 3.

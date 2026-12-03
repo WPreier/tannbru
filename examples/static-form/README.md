@@ -9,6 +9,6 @@ cd examples/static-form
 python -m http.server 8000
 ```
 
-Ohne Proxy schlägt `/api/altcha/challenge` fehl – dann z. B. Caddy/Nginx vorne oder einen kleinen Reverse-Proxy nutzen.
+Ohne Proxy schlägt `/api/altcha/challenge` fehl – dann z. B. Caddy/Nginx vorne oder einen kleinen Reverse-Proxy nutzen. Hinter SeDat: PROXY v2 laut `deploy/sedat-snippet.toml`. Hinter Nginx/Caddy mit gesetztem `X-Real-IP`: `trust_real_ip: true`.
 
 ALTCHA-Widget: `assets/js/altcha.min.js` (vendored 1.2.0).

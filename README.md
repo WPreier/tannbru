@@ -15,7 +15,7 @@ Browser (static HTML)
    │  GET  /api/altcha/challenge
    │  POST /api/contact  { …, altcha }
    ▼
-Reverse-Proxy (TLS)
+Reverse-Proxy (TLS, SeDat: PROXY v2)
    └── /api/*  →  tannbru-contact 127.0.0.1:8690
                       ├─ ALTCHA CreateChallenge / VerifySolution
                       └─ HMAC → M-Con → SMTP / Graph / …

@@ -53,7 +53,7 @@ Alternativ CDN: `https://cdn.jsdelivr.net/npm/altcha@1.2.0/dist/altcha.min.js`
 <script src="contact.js"></script>
 ```
 
-`challengeurl` muss JSON von tannbru-contact liefern (Proxy `/api/` → `:8690`).
+`challengeurl` muss JSON von tannbru-contact liefern (Proxy `/api/` → `:8690`). Die Challenge läuft nach `altcha_expires_seconds` ab. `refetchonexpire` holt dann eine neue.
 
 ---
 

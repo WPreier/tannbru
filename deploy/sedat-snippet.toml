@@ -1,14 +1,30 @@
-# Beispiel-Hinweis für SeDat (Reverse-Proxy)
-# Path-Prefix /api/ → Upstream tannbru-contact (127.0.0.1:8690)
-# Static /* → Ihre HTML-Site (Seda o. ä.)
+# Route-Ausschnitt für SeDat. In die bestehende sedat.toml einfügen.
+# Syntax der installierten Version: docs/CONFIG.md im SeDat-Repo.
 #
-# Konkrete TOML-Syntax der installierten SeDat-Version in deren docs/CONFIG.md nachschlagen.
-#
+# [proxy_protocol] outbound ist global, nicht pro Route.
+# "v2" übergibt die Browser-Adresse an tannbru-contact (PROXY Protocol).
+# tannbru liest sie und ignoriert dann X-Real-IP.
+
+[proxy_protocol]
+outbound = "v2"
+
+[[routes.hosts]]
+host = "example.at"
+
+[[routes.hosts.paths]]
+prefix = "/api/"
+upstream = "http://127.0.0.1:8690"
+
+# Statische Site als weitere Path-Route. Match-Reihenfolge steht in der SeDat-Doku.
+# [[routes.hosts.paths]]
+# prefix = "/"
+# upstream = "http://127.0.0.1:8080"
+
 # Checkliste:
-# 1) Site → Upstream Static
-# 2) /api/ → http://127.0.0.1:8690
-# 3) Nur HTTPS öffentlich; Ports 8687/8688/8690 nicht öffentlich
-# 4) Body-Limit für /api/contact z. B. 64 KiB
+# 1) Nur HTTPS öffentlich; Ports 8687/8688/8690 nicht öffentlich
+# 2) Body-Limit für /api/contact z. B. 64 KiB (SeDat limits.max_body_bytes)
+# 3) Nginx/Caddy statt SeDat: X-Real-IP auf die Browser-Adresse setzen
+#    und trust_real_ip: true in der tannbru-Config
 #
 # Test:
 #   curl -sS http://127.0.0.1:8690/healthz
