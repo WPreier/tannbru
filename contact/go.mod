@@ -1,3 +1,7 @@
+// Copyright 2026 Ing. Wolfgang Preier
+// Licensed under the Apache License, Version 2.0
+// http://www.apache.org/licenses/LICENSE-2.0
+
 module github.com/WPreier/tannbru/contact
 
 go 1.24
