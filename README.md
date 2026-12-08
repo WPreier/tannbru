@@ -79,6 +79,15 @@ Schema: `0.1.0.<Patchnummer>` – Patch startet bei **1** und wird bei jeder Ver
 - Referenz-Einsatz ppc.at: https://github.com/WPreier/PPCWeb  
 - ALTCHA: https://altcha.org  
 
+## Hersteller
+
+Ing. Wolfgang Preier  
+Penguin Power Communication  
+Sportplatzgasse 3, 7441 Pilgersdorf, Österreich  
+[ppc.at](https://ppc.at) · [preier@ppc.at](mailto:preier@ppc.at) · [+43 664 8585826](tel:+436648585826)
+
+Co-Autor: Grok 4.7 (SpaceXSI)
+
 ## Lizenz
 
 Copyright 2026 Ing. Wolfgang Preier.

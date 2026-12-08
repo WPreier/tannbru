@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
+// Hersteller: Ing. Wolfgang Preier, Penguin Power Communication,
+// Sportplatzgasse 3, 7441 Pilgersdorf, Österreich,
+// https://ppc.at, preier@ppc.at, +43 664 8585826
+// Co-Autor: Grok 4.7 (SpaceXSI)
+//
 // tannbru-contact: Bridge zwischen statischem HTML-Formular, ALTCHA und M-Con.
 // Lauscht nur auf Loopback; Reverse-Proxy (z. B. SeDat) leitet /api/* hierher.
 package main

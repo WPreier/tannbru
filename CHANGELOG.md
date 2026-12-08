@@ -28,6 +28,13 @@ Bei jeder Veröffentlichung:
 
 ---
 
+## [0.1.0.5] – 2026-12-08
+
+### Added
+- Hersteller Ing. Wolfgang Preier (Adresse, Website, E-Mail, Telefon) und Co-Autor Grok 4.7 in NOTICE, README, Dokumentation und Dienst
+
+---
+
 ## [0.1.0.4] – 2026-12-08
 
 ### Changed
