@@ -44,6 +44,7 @@ Reverse-Proxy (TLS, SeDat: PROXY v2)
 | Installieren & updaten | [`docs/INSTALL.md`](docs/INSTALL.md) |
 | API | [`docs/API.md`](docs/API.md) |
 | Frontend einbauen | [`docs/FRONTEND.md`](docs/FRONTEND.md) |
+| Sicherheit und Bibliotheken | [`docs/SECURITY.md`](docs/SECURITY.md) |
 | HTML-Beispiel | [`examples/static-form/`](examples/static-form/) |
 | Projektpflege | [`DOKUMENTATION.md`](DOKUMENTATION.md) |
 

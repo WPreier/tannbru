@@ -40,7 +40,7 @@ sudo mkdir -p /opt/tannbru
 sudo chown "$USER":"$USER" /opt/tannbru
 git clone https://github.com/WPreier/tannbru.git /opt/tannbru
 cd /opt/tannbru
-git checkout v0.1.0.5
+git checkout v0.1.0.6
 ```
 
 ---
@@ -59,7 +59,7 @@ Windows (Cross-Compile):
 ```powershell
 cd contact
 $env:GOOS="linux"; $env:GOARCH="amd64"
-go build -ldflags "-X main.Version=0.1.0.5" -o tannbru-contact .
+go build -ldflags "-X main.Version=0.1.0.6" -o tannbru-contact .
 scp .\tannbru-contact USER@SERVER:/tmp/
 ```
 
@@ -137,3 +137,19 @@ sudo systemctl restart tannbru-contact
 ```
 
 Config unter `/etc/tannbru-contact/config.yaml` nicht blind überschreiben.
+
+---
+
+## 7. Sicherheitsreport
+
+```powershell
+cd contact
+.\security-report.ps1
+```
+
+```bash
+cd contact
+./security-report.sh
+```
+
+Bewertung und Migrationspfad: [`SECURITY.md`](SECURITY.md). `govulncheck` einmalig mit `go install golang.org/x/vuln/cmd/govulncheck@latest`.

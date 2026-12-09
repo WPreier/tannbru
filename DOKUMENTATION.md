@@ -16,11 +16,12 @@ limitations under the License.
 
 # Dokumentation – tannbru
 
-Stand: **2026-12-08** · Version: [`VERSION`](VERSION) (`0.1.0.5`)
+Stand: **2026-12-09** · Version: [`VERSION`](VERSION) (`0.1.0.6`)
 
 **Hersteller:** Ing. Wolfgang Preier, Penguin Power Communication, Sportplatzgasse 3, 7441 Pilgersdorf, Österreich · [ppc.at](https://ppc.at) · preier@ppc.at · +43 664 8585826  
 **Co-Autor:** Grok 4.7 (SpaceXSI)  
 **Lizenz:** [Apache License 2.0](LICENSE) · Copyright 2026 Ing. Wolfgang Preier · [`NOTICE`](NOTICE)  
+**Sicherheit:** [`docs/SECURITY.md`](docs/SECURITY.md)  
 **Install:** [`docs/INSTALL.md`](docs/INSTALL.md)  
 **API:** [`docs/API.md`](docs/API.md)  
 **Frontend:** [`docs/FRONTEND.md`](docs/FRONTEND.md)

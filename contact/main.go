@@ -4,7 +4,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//	http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,7 +43,7 @@ import (
 
 	altcha "github.com/altcha-org/altcha-lib-go"
 	"github.com/pires/go-proxyproto"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // Version wird per -ldflags gesetzt; Fallback aus Konstante.
@@ -234,7 +234,15 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	ln = &proxyproto.Listener{Listener: ln}
+	ln = &proxyproto.Listener{
+		Listener: ln,
+		// USE: PROXY-Header auswerten, sonst die Verbindung als normales HTTP annehmen.
+		// Ab go-proxyproto v0.15 ist der Default REQUIRE. Diese Policy muss bleiben,
+		// sonst scheitern curl und Zugriffe ohne PROXY-Vorspann.
+		ConnPolicy: func(proxyproto.ConnPolicyOptions) (proxyproto.Policy, error) {
+			return proxyproto.USE, nil
+		},
+	}
 	srv := &http.Server{
 		Handler:           securityHeaders(mux),
 		ReadHeaderTimeout: 5 * time.Second,

@@ -28,6 +28,19 @@ Bei jeder Veröffentlichung:
 
 ---
 
+## [0.1.0.6] – 2026-12-09
+
+### Fixed
+- ALTCHA-Bibliothek v1.0.0 gegen Challenge-Splicing (CVE-2025-68113)
+- YAML-Import auf `go.yaml.in/yaml/v3`, die gepflegte Nachfolge von `gopkg.in/yaml.v3`
+
+### Added
+- `docs/SECURITY.md` mit Algorithmusliste und Migrationspfad
+- `contact/security-report.ps1` und `security-report.sh` für `govulncheck` und den Modulstand
+- PROXY-Policy ausdrücklich `USE`, damit ein späteres `go-proxyproto` lokale Verbindungen ohne PROXY-Header nicht abbricht
+
+---
+
 ## [0.1.0.5] – 2026-12-08
 
 ### Added

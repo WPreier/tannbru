@@ -29,6 +29,8 @@ Vollständiges Minimalbeispiel: Ordner [`examples/static-form/`](../examples/sta
 Datei liegt unter `examples/static-form/assets/js/altcha.min.js` (ALTCHA 1.2.0, vendored).  
 Alternativ CDN: `https://cdn.jsdelivr.net/npm/altcha@1.2.0/dist/altcha.min.js`
 
+Das Widget und `altcha-lib-go` v1 gehören zum ALTCHA-v1-Protokoll. Version 3.x des Widgets ist ein anderes Protokoll und wird nur zusammen mit der Server-Bibliothek v2 gewechselt. Siehe [`SECURITY.md`](SECURITY.md).
+
 ---
 
 ## 2. Markup

@@ -30,7 +30,7 @@ Antwort: `200` Text `ok`
 ## `GET /version`
 
 ```json
-{"version":"0.1.0.5","service":"tannbru-contact"}
+{"version":"0.1.0.6","service":"tannbru-contact"}
 ```
 
 ---
