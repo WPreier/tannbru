@@ -26,6 +26,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"flag"
@@ -35,6 +36,7 @@ import (
 	"net"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -47,7 +49,7 @@ import (
 )
 
 // Version wird per -ldflags gesetzt; Fallback aus Konstante.
-var Version = "dev"
+var Version = "0.1.0.7"
 
 type Config struct {
 	Listen            string   `yaml:"listen"`
@@ -128,6 +130,7 @@ func main() {
 	}
 
 	limiter := newIPLimiter(cfg.RateLimit)
+	usedChallenges := newChallengeCache()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -180,7 +183,12 @@ func main() {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 		var req contactRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		decoder := json.NewDecoder(r.Body)
+		if err := decoder.Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_json"})
+			return
+		}
+		if decoder.Decode(new(any)) != io.EOF {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_json"})
 			return
 		}
@@ -213,6 +221,10 @@ func main() {
 			return
 		}
 
+		if !usedChallenges.consume(req.Altcha, time.Now(), time.Duration(cfg.AltchaExpiresSecs)*time.Second) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "captcha_reused_or_capacity"})
+			return
+		}
 		topic := safeTopic(cfg, req.Topic)
 		prefix := cfg.SubjectPrefix
 		if prefix == "" {
@@ -339,11 +351,11 @@ func applyEnvOverrides(c *Config) {
 }
 
 func validateConfig(c Config) error {
-	if len(c.AltchaSecret) < 16 {
-		return fmt.Errorf("altcha_secret must be at least 16 characters")
+	if len(c.AltchaSecret) < 32 || len(c.MCon.HMACSecret) < 32 || c.AltchaSecret == c.MCon.HMACSecret {
+		return fmt.Errorf("independent ALTCHA and M-Con secrets of at least 32 bytes required; generate randomly")
 	}
-	if len(c.MCon.HMACSecret) < 16 {
-		return fmt.Errorf("mcon.hmac_secret must be at least 16 characters")
+	if err := validateMConURL(c.MCon.BaseURL); err != nil {
+		return err
 	}
 	if c.MCon.BaseURL == "" || c.MCon.KeyID == "" || c.MCon.From == "" || len(c.MCon.To) == 0 {
 		return fmt.Errorf("mcon base_url, key_id, from and to are required")
@@ -503,7 +515,31 @@ func formatMailHTML(cfg Config, req contactRequest) string {
 	)
 }
 
+// Only literal loopback can use the explicitly configured internal HTTP endpoint.
+func validateMConURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
+		return fmt.Errorf("invalid M-Con base URL")
+	}
+	if u.Scheme == "https" {
+		return nil
+	}
+	ip := net.ParseIP(u.Hostname())
+	if u.Scheme == "http" && ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	return fmt.Errorf("M-Con requires HTTPS or explicitly configured literal loopback HTTP")
+}
+
+func canonicalV2(keyID, method, path, ts, nonce, idem string, body []byte) string {
+	sum := sha256.Sum256(body)
+	return strings.Join([]string{"mcon-request-v2", keyID, method, path, ts, nonce, idem, hex.EncodeToString(sum[:])}, "\n")
+}
+
 func sendMCon(cfg Config, subject, text, html, replyTo string) (string, error) {
+	if err := validateMConURL(cfg.MCon.BaseURL); err != nil {
+		return "", err
+	}
 	bodyObj := map[string]any{
 		"from":     cfg.MCon.From,
 		"to":       cfg.MCon.To,
@@ -525,37 +561,48 @@ func sendMCon(cfg Config, subject, text, html, replyTo string) (string, error) {
 	nonce := randomNonce(16)
 	path := "/v1/messages"
 	sum := sha256.Sum256(body)
-	canon := strings.Join([]string{"POST", path, ts, nonce, hex.EncodeToString(sum[:])}, "\n")
+	idem := "tannbru-" + hex.EncodeToString(sum[:16]) + "-" + nonce[:8]
+	canon := canonicalV2(cfg.MCon.KeyID, "POST", path, ts, nonce, idem, body)
 	mac := hmac.New(sha256.New, []byte(cfg.MCon.HMACSecret))
 	_, _ = mac.Write([]byte(canon))
 	sig := hex.EncodeToString(mac.Sum(nil))
 
-	idem := "tannbru-" + hex.EncodeToString(sum[:16]) + "-" + nonce[:8]
 	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(cfg.MCon.BaseURL, "/")+path, strings.NewReader(string(body)))
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-MCon-Key", cfg.MCon.KeyID)
+	req.Header.Set("X-MCon-Signature-Version", "2")
 	req.Header.Set("X-MCon-Timestamp", ts)
 	req.Header.Set("X-MCon-Nonce", nonce)
 	req.Header.Set("X-MCon-Signature", sig)
 	req.Header.Set("Idempotency-Key", idem)
 
-	client := &http.Client{Timeout: time.Duration(cfg.MCon.TimeoutSeconds) * time.Second}
+	client := &http.Client{
+		Timeout: time.Duration(cfg.MCon.TimeoutSeconds) * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 	res, err := client.Do(req)
 	if err != nil {
 		return "", err
 	}
 	defer res.Body.Close()
-	respBody, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	respBody, err := io.ReadAll(io.LimitReader(res.Body, (1<<20)+1))
+	if err != nil || len(respBody) > 1<<20 {
+		return "", fmt.Errorf("invalid M-Con response size or read error")
+	}
 	if res.StatusCode != http.StatusAccepted && res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("mcon status %d: %s", res.StatusCode, truncate(string(respBody), 200))
+		return "", fmt.Errorf("mcon status %d", res.StatusCode)
 	}
 	var parsed struct {
 		ID string `json:"id"`
 	}
-	_ = json.Unmarshal(respBody, &parsed)
+	if err := json.Unmarshal(respBody, &parsed); err != nil || strings.TrimSpace(parsed.ID) == "" {
+		return "", fmt.Errorf("invalid M-Con success response; delivery outcome unknown")
+	}
 	return parsed.ID, nil
 }
 
@@ -710,4 +757,42 @@ func (l *ipLimiter) prune(now time.Time) {
 			delete(l.m, ip)
 		}
 	}
+}
+
+// In-process replay protection; durable multi-instance replay protection remains
+// required before a protected deployment. Bind the issued challenge, not its encoding.
+type challengeCache struct {
+	mu sync.Mutex
+	used map[[32]byte]time.Time
+}
+
+func newChallengeCache() *challengeCache {
+	return &challengeCache{used: make(map[[32]byte]time.Time)}
+}
+
+func (c *challengeCache) consume(payload string, now time.Time, ttl time.Duration) bool {
+	raw, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil || ttl <= 0 {
+		return false
+	}
+	var p struct {
+		Challenge string `json:"challenge"`
+		Salt string `json:"salt"`
+	}
+	if json.Unmarshal(raw, &p) != nil || p.Challenge == "" || p.Salt == "" {
+		return false
+	}
+	id := sha256.Sum256([]byte(strings.ToLower(p.Challenge) + "\x00" + p.Salt))
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k, expiry := range c.used {
+		if !now.Before(expiry) {
+			delete(c.used, k)
+		}
+	}
+	if _, ok := c.used[id]; ok || len(c.used) >= 10000 {
+		return false
+	}
+	c.used[id] = now.Add(ttl)
+	return true
 }

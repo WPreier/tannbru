@@ -28,6 +28,14 @@ Bei jeder Veröffentlichung:
 
 ---
 
+## [0.1.0.7] – 2026-12-10
+
+### Security
+- Verified HTTPS for remote M-Con endpoint; explicit literal-loopback HTTP only, no redirects.
+- Minimum 32-byte independent random secret policy, bounded JSON response, fail on malformed ID.
+- Bind authenticated request to versioned shared HMAC v2 contract including key ID and idempotency key.
+- Single-use verified ALTCHA challenge cache bounded in process; durable distributed replay protection still pending.
+
 ## [0.1.0.6] – 2026-12-09
 
 ### Fixed

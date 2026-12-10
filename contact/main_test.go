@@ -147,3 +147,24 @@ func TestLimiterPrunesIdle(t *testing.T) {
 		t.Fatal("idle ip kept")
 	}
 }
+
+func TestMConEndpointPolicy(t *testing.T) {
+	for _, raw := range []string{"http://example.test", "https://user@example.test", "https://example.test/path", "http://localhost:9000"} {
+		if validateMConURL(raw) == nil {
+			t.Fatalf("accepted unsafe endpoint: %s", raw)
+		}
+	}
+	for _, raw := range []string{"https://example.test", "http://127.0.0.1:9000"} {
+		if err := validateMConURL(raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestCanonicalV2BindsIdempotency(t *testing.T) {
+	a := canonicalV2("client", "POST", "/v1/messages", "123", "nonce", "a", []byte("body"))
+	b := canonicalV2("client", "POST", "/v1/messages", "123", "nonce", "b", []byte("body"))
+	if a == b || !strings.HasPrefix(a, "mcon-request-v2\nclient\n") {
+		t.Fatal("canonical version or idempotency not bound")
+	}
+}
