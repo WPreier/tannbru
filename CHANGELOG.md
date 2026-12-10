@@ -35,6 +35,7 @@ Bei jeder Veröffentlichung:
 - Minimum 32-byte independent random secret policy, bounded JSON response, fail on malformed ID.
 - Bind authenticated request to versioned shared HMAC v2 contract including key ID and idempotency key.
 - Single-use verified ALTCHA challenge cache bounded in process; durable distributed replay protection still pending.
+- Dokumentation in API, INSTALL, SECURITY und der Beispielkonfiguration an den Vertrag angepasst.
 
 ## [0.1.0.6] – 2026-12-09
 

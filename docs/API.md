@@ -30,7 +30,7 @@ Antwort: `200` Text `ok`
 ## `GET /version`
 
 ```json
-{"version":"0.1.0.6","service":"tannbru-contact"}
+{"version":"0.1.0.7","service":"tannbru-contact"}
 ```
 
 ---
@@ -82,16 +82,21 @@ Erwartung: Felder `algorithm`, `challenge`, `salt`, `signature`, `maxNumber`, �
 | HTTP | `error` / Status | Bedeutung |
 |---|---|---|
 | 202 | `status: accepted` (+ optional `id`) | OK / Honeypot |
-| 400 | `invalid_json`, `privacy_required`, `invalid_*`, `too_fast`, `form_expired`, `captcha_failed`, `captcha_required` | Validierung |
+| 400 | `invalid_json`, `privacy_required`, `invalid_*`, `too_fast`, `form_expired`, `captcha_failed`, `captcha_required`, `captcha_reused_or_capacity` | Validierung. `captcha_reused_or_capacity`: dieselbe Challenge wurde schon verbraucht, oder der Prozesscache (10 000 Einträge) ist voll |
 | 403 | `forbidden` | `Origin` fehlt oder passt nicht. Ohne `Origin` zählt `Referer` nur bei exaktem Origin oder Prefix `Origin/` bzw. `Origin?`. Leeres `allowed_origins` lässt alles zu |
 | 429 | `rate_limited` | Token-Bucket (`rps`/`burst`) oder Fenster (`per_ip_max`) |
-| 502 | `send_failed` | M-Con-Fehler |
+| 502 | `send_failed` | M-Con-Fehler. Der Dienst signiert nur HMAC v2 (`X-MCon-Signature-Version: 2`). M-Con vor 0.2.7 lehnt das ab |
 
 ---
 
 ## Sicherheit
 
 - Listen nur Loopback
+- HMAC-SHA-256, Vertrag `mcon-request-v2`: Key-ID, Methode, Pfad, Zeit, Nonce, Idempotency-Key, SHA-256 des Bodys. Kein Fallback auf die alte Signatur
+- `altcha_secret` und `mcon.hmac_secret` je mindestens 32 Zeichen und verschieden
+- `mcon.base_url`: `https`, oder `http` nur mit literaler Loopback-Adresse. Keine Weiterleitungen
+- Eine geprüfte ALTCHA-Lösung gilt im Prozess nur einmal, höchstens 10 000 Einträge, nicht über Neustarts oder mehrere Instanzen hinweg
+- M-Con-Antwort höchstens 1 MiB, JSON mit `id`, sonst `send_failed`
 - HMAC-Secret für M-Con und ALTCHA nur serverseitig
 - Rate-Limit, Timing, Honeypot, Origin-Check
 - Client-IP aus PROXY Protocol, sonst Socket. `X-Real-IP` nur bei `trust_real_ip: true` und Loopback-Verbindung, genau eine Adresse ohne Komma

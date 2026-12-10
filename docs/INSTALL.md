@@ -40,7 +40,7 @@ sudo mkdir -p /opt/tannbru
 sudo chown "$USER":"$USER" /opt/tannbru
 git clone https://github.com/WPreier/tannbru.git /opt/tannbru
 cd /opt/tannbru
-git checkout v0.1.0.6
+git checkout v0.1.0.7
 ```
 
 ---
@@ -59,7 +59,7 @@ Windows (Cross-Compile):
 ```powershell
 cd contact
 $env:GOOS="linux"; $env:GOARCH="amd64"
-go build -ldflags "-X main.Version=0.1.0.6" -o tannbru-contact .
+go build -ldflags "-X main.Version=0.1.0.7" -o tannbru-contact .
 scp .\tannbru-contact USER@SERVER:/tmp/
 ```
 
@@ -76,8 +76,8 @@ sudo cp /opt/tannbru/contact/config.example.yaml /etc/tannbru-contact/config.yam
 sudo chown root:tannbru-contact /etc/tannbru-contact/config.yaml
 sudo chmod 0640 /etc/tannbru-contact/config.yaml
 
-openssl rand -hex 24   # altcha_secret
-openssl rand -hex 24   # mcon.hmac_secret (= M-Con clients.tannbru.hmac_secret)
+openssl rand -hex 24   # altcha_secret, mindestens 32 Zeichen
+openssl rand -hex 24   # mcon.hmac_secret, anderes Geheimnis, gleich lang in M-Con clients.<key_id>
 
 sudo nano /etc/tannbru-contact/config.yaml
 # site_name, from/to, allowed_origins, Secrets setzen
@@ -85,7 +85,8 @@ sudo nano /etc/tannbru-contact/config.yaml
 # sonst die https-URL des Listeners.
 ```
 
-M-Con-Client anlegen: Vorlagen in `deploy/mcon-client.example.yaml` und `deploy/mcon-secrets.example.yaml`.
+M-Con-Client anlegen: Vorlagen in `deploy/mcon-client.example.yaml` und `deploy/mcon-secrets.example.yaml`.  
+Ab tannbru 0.1.0.7 muss M-Con **0.2.7** die Signatur v2 prüfen. Ältere M-Con-Versionen antworten mit 401, das Formular mit `send_failed`.
 
 ---
 

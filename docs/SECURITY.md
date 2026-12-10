@@ -70,7 +70,15 @@ Prüfung mit `govulncheck` am 2026-12-09 nach dem Wechsel auf `altcha-lib-go` v1
 
 ### Bekannte Lücke, geschlossen im Arbeitsbaum
 
-`GO-2025-4239` / CVE-2025-68113: Challenge-Splicing in `altcha-lib-go` vor v1.0.0. Eine gültige Lösung konnte über die Salt-Parameter anders gelesen und über `expires` hinaus wiederverwendet werden. v1.0.0 hängt ein `&` an den Salt. Das Widget 1.2.0 löst den Salt, den der Server schickt, und bleibt damit verträglich. Der laufende Dienst auf kmbhelp ist davon erst nach dem nächsten Ausrollen befreit.
+`GO-2025-4239` / CVE-2025-68113 ist seit 0.1.0.6 mit `altcha-lib-go` v1.0.0 geschlossen. Das Widget 1.2.0 löst den Salt, den der Server schickt.
+
+### 0.1.0.7
+
+Der Dienst signiert M-Con nur noch mit HMAC v2. Die kanonische Zeile, ohne abschließendes LF, ist `mcon-request-v2`, Key-ID, Methode in Großbuchstaben, Pfad, Zeitstempel, Nonce, Idempotency-Key, SHA-256 des Bodys in Kleinbuchstaben. Header: `X-MCon-Signature-Version: 2`. Es gibt keinen Fallback auf die alte Signatur.
+
+Eine verifizierte ALTCHA-Lösung wird im Prozess einmal verbraucht, höchstens 10 000 Einträge, und überlebt keinen Neustart. Mehrere Instanzen teilen den Cache nicht.
+
+Ausrollen auf kmbhelp ist mit dem Stand vom 2026-12-10 blockiert. Dort läuft M-Con 0.2.1 ohne `mcon-request-v2`. M-Con 0.2.7 verlangt dieselbe Signatur, startet aber nicht, solange `smtp-relay` `tls_insecure_skip_verify: true` setzt. Der laufende Kontakt-Dienst bleibt deshalb auf 0.1.0.6.
 
 ---
 

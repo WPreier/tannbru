@@ -24,7 +24,7 @@ subject_prefix: "[Kontakt]"
 # Geheimnisse besser über Env:
 #   TANNBRU_ALTCHA_SECRET / TANNBRU_MCON_HMAC
 # (Aliase: PPC_CONTACT_ALTCHA_SECRET / PPC_CONTACT_MCON_HMAC)
-altcha_secret: "change-me-altcha-secret-min-16-chars"
+altcha_secret: "change-me-altcha-secret-min-32-chars"
 altcha_max_number: 100000
 altcha_expires_seconds: 600
 
@@ -32,7 +32,9 @@ mcon:
   # Schema muss zum M-Con-Listener passen (http nur ohne TLS).
   base_url: "http://127.0.0.1:8687"
   key_id: "tannbru"                 # muss zu M-Con clients.<id> passen
-  hmac_secret: "change-me-hmac-secret-min-16-chars"
+  # Mindestens 32 Zeichen, zufällig, und nicht dasselbe wie altcha_secret.
+  # http nur für eine literale Loopback-Adresse. Sonst https. Keine Redirects.
+  hmac_secret: "change-me-hmac-secret-min-32-chars-other"
   from: "noreply@example.at"
   to:
     - "info@example.at"

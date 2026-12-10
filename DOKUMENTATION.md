@@ -16,7 +16,7 @@ limitations under the License.
 
 # Dokumentation – tannbru
 
-Stand: **2026-12-09** · Version: [`VERSION`](VERSION) (`0.1.0.6`)
+Stand: **2026-12-10** · Version: [`VERSION`](VERSION) (`0.1.0.7`)
 
 **Hersteller:** Ing. Wolfgang Preier, Penguin Power Communication, Sportplatzgasse 3, 7441 Pilgersdorf, Österreich · [ppc.at](https://ppc.at) · preier@ppc.at · +43 664 8585826  
 **Co-Autor:** Grok 4.7 (SpaceXSI)  
@@ -79,8 +79,8 @@ Datei: `/etc/tannbru-contact/config.yaml` (siehe `contact/config.example.yaml`)
 | `listen` | nur Loopback, Default `127.0.0.1:8690` |
 | `site_name` | Text in Mail-Body |
 | `subject_prefix` | Betreff-Prefix |
-| `altcha_secret` | ALTCHA HMAC (≥16) |
-| `mcon.*` | Base-URL, Key-ID, HMAC, From/To |
+| `altcha_secret` | ALTCHA HMAC, mindestens 32 Zeichen, anderes Geheimnis als `mcon.hmac_secret` |
+| `mcon.*` | Base-URL nur `https` oder literales Loopback-`http` (`127.0.0.1`, `::1`). HMAC v2, Geheimnis mindestens 32 Zeichen |
 | `allowed_origins` | CORS und Pflicht-Origin; ohne Origin zählt nur ein passender Referer |
 | `allowed_topics` | Whitelist Themen (leer = freier Text) |
 | `form_min_seconds` | Anti-Bot Timing (Client-Zeitstempel) |
@@ -123,4 +123,5 @@ Details: [`docs/API.md`](docs/API.md)
 - Secrets nicht committen  
 - Rate-Limit (Bucket und Fenster), Honeypot, Timing, Origin  
 - Client-IP über PROXY Protocol; `X-Real-IP` nur mit `trust_real_ip`  
-- systemd Hardening in `deploy/tannbru-contact.service`  
+- systemd Hardening in `deploy/tannbru-contact.service`
+- Prüfung 0.1.0.7: [`docs/SECURITY_REMEDIATION_0.1.0.7.md`](docs/SECURITY_REMEDIATION_0.1.0.7.md)  
