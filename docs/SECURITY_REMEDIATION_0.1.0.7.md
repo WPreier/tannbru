@@ -33,4 +33,4 @@ Basis: `1dd17a2` (0.1.0.6). Die Verhaltensänderung steht in `e60f523`, der Snap
 
 ## Ausrollen
 
-Zusammen mit M-Con 0.2.7. Auf kmbhelp am 2026-12-10: M-Con 0.2.1, ohne die Zeichenkette `mcon-request-v2`. Die tannbru-Geheimnisse sind bereits mindestens 32 Zeichen und verschieden. `smtp-relay` setzt `tls_insecure_skip_verify: true`. M-Con 0.2.7 beendet sich damit beim Start. 0.1.0.7 wird dort nicht gestartet, sonst liefert das Formular `send_failed`, oder ein M-Con-Upgrade stoppt den Versand.
+Zusammen mit M-Con ab 0.2.7. Auf kmbhelp seit 2026-12-10: tannbru 0.1.0.7 und M-Con 0.2.8. `tls_insecure_skip_verify` ist dort entfernt. Das abgelaufene Relay-Zertifikat hängt als `tls_ca_bundle`, mit `tls_allow_expired: true` und `tls_server_name` auf den Zertifikatsnamen. Die tannbru-Geheimnisse waren bereits mindestens 32 Zeichen und verschieden.

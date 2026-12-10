@@ -36,6 +36,7 @@ Bei jeder Veröffentlichung:
 - Bind authenticated request to versioned shared HMAC v2 contract including key ID and idempotency key.
 - Single-use verified ALTCHA challenge cache bounded in process; durable distributed replay protection still pending.
 - Dokumentation in API, INSTALL, SECURITY und der Beispielkonfiguration an den Vertrag angepasst.
+- Auf kmbhelp zusammen mit M-Con 0.2.8 ausgerollt. Das abgelaufene Relay-Zertifikat bleibt über `tls_allow_expired` prüfbar.
 
 ## [0.1.0.6] – 2026-12-09
 

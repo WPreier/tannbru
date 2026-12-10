@@ -78,7 +78,7 @@ Der Dienst signiert M-Con nur noch mit HMAC v2. Die kanonische Zeile, ohne absch
 
 Eine verifizierte ALTCHA-Lösung wird im Prozess einmal verbraucht, höchstens 10 000 Einträge, und überlebt keinen Neustart. Mehrere Instanzen teilen den Cache nicht.
 
-Ausrollen auf kmbhelp ist mit dem Stand vom 2026-12-10 blockiert. Dort läuft M-Con 0.2.1 ohne `mcon-request-v2`. M-Con 0.2.7 verlangt dieselbe Signatur, startet aber nicht, solange `smtp-relay` `tls_insecure_skip_verify: true` setzt. Der laufende Kontakt-Dienst bleibt deshalb auf 0.1.0.6.
+Seit dem 2026-12-10 laufen auf kmbhelp tannbru 0.1.0.7 und M-Con 0.2.8. Das Relay-Zertifikat ist abgelaufen und selbstsigniert. M-Con prüft es über `tls_allow_expired` und `tls_ca_bundle`, nicht über `tls_insecure_skip_verify`.
 
 ---
 
