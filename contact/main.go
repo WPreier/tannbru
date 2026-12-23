@@ -12,13 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Hersteller: Ing. Wolfgang Preier, Penguin Power Communication,
-// Sportplatzgasse 3, 7441 Pilgersdorf, Österreich,
+// Manufacturer: Ing. Wolfgang Preier, Penguin Power Communication,
+// Sportplatzgasse 3, 7441 Pilgersdorf, Austria,
 // https://ppc.at, preier@ppc.at, +43 664 8585826
-// Co-Autor: Grok 4.7 (SpaceXSI)
+// Co-author: Grok 4.7 (SpaceXSI)
 //
-// tannbru-contact: Bridge zwischen statischem HTML-Formular, ALTCHA und M-Con.
-// Lauscht nur auf Loopback; Reverse-Proxy (z. B. SeDat) leitet /api/* hierher.
+// tannbru-contact: Connect a static HTML form to ALTCHA and M-Con.
+// Bind to loopback behind SeDat and retain the /api/ prefix.
 package main
 
 import (
@@ -48,8 +48,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Version wird per -ldflags gesetzt; Fallback aus Konstante.
-var Version = "0.1.0.7"
+// Version can be overridden at build time with -ldflags.
+var Version = "0.1.0.8"
 
 type Config struct {
 	Listen            string   `yaml:"listen"`
@@ -248,9 +248,8 @@ func main() {
 	}
 	ln = &proxyproto.Listener{
 		Listener: ln,
-		// USE: PROXY-Header auswerten, sonst die Verbindung als normales HTTP annehmen.
-		// Ab go-proxyproto v0.15 ist der Default REQUIRE. Diese Policy muss bleiben,
-		// sonst scheitern curl und Zugriffe ohne PROXY-Vorspann.
+		// Accept PROXY frames from the local proxy and plain HTTP for local checks.
+		// Set USE explicitly because go-proxyproto defaults to REQUIRE since v0.15.
 		ConnPolicy: func(proxyproto.ConnPolicyOptions) (proxyproto.Policy, error) {
 			return proxyproto.USE, nil
 		},
@@ -762,7 +761,7 @@ func (l *ipLimiter) prune(now time.Time) {
 // In-process replay protection; durable multi-instance replay protection remains
 // required before a protected deployment. Bind the issued challenge, not its encoding.
 type challengeCache struct {
-	mu sync.Mutex
+	mu   sync.Mutex
 	used map[[32]byte]time.Time
 }
 
@@ -777,7 +776,7 @@ func (c *challengeCache) consume(payload string, now time.Time, ttl time.Duratio
 	}
 	var p struct {
 		Challenge string `json:"challenge"`
-		Salt string `json:"salt"`
+		Salt      string `json:"salt"`
 	}
 	if json.Unmarshal(raw, &p) != nil || p.Challenge == "" || p.Salt == "" {
 		return false

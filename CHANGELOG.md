@@ -16,7 +16,11 @@ limitations under the License.
 
 # Changelog – tannbru
 
-Alle Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
+## 0.1.0.8
+
+- Preserve /api/ and scope PROXY v2 to the contact backend in the SeDat example.
+- Require Go 1.27.5. Update go-proxyproto from 0.8.1 to 0.16.0 and YAML from 3.0.5 to 3.0.6.
+- Test concurrent message routing and the sample route. No production deployment is implied.
 
 **Versionsschema:** `0.1.0.<Patchnummer>`  
 Beispiel: `0.1.0.1` = erste Patch-Veröffentlichung.
