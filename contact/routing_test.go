@@ -19,7 +19,7 @@ func TestSeDatContactRoute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parts := strings.Split(string(data), "[[routes.hosts.paths]]")
+	parts := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "[[routes.hosts.paths]]")
 	if len(parts) != 2 || strings.Contains(parts[0], "[proxy_protocol]") {
 		t.Fatal("expected one path and no global protocol override")
 	}
