@@ -16,83 +16,45 @@ limitations under the License.
 
 # tannbru
 
-**Wiederverwendbare Bridge** zwischen statischen HTML-Seiten, **ALTCHA** (self-hosted Captcha) und **M-Con** (HMAC-gesicherter Mailversand).
+Connect static contact forms to [ALTCHA](https://altcha.org) and
+[M-Con](https://github.com/WPreier/M-Con). This standalone Go service adapts
+the contact bridge from [PPCWeb](https://github.com/WPreier/PPCWeb).
+The server verifies the challenge and signs the mail request. The browser
+never receives the M-Con credentials.
 
-Entstanden aus dem PPCWeb-`ppc-contact`-Muster – hier als eigenständiges Produkt für beliebige Websites.
+## Request flow
 
-**Aktuelle Version:** [`VERSION`](VERSION) (`0.1.0.<Patch>`)  
-**GitHub:** https://github.com/WPreier/tannbru  
-**Lokal:** `Meine Ablage\tannbru`
+1. The browser gets a challenge at /api/altcha/challenge and submits JSON to /api/contact.
+2. SeDat terminates HTTPS and forwards /api/ to 127.0.0.1:8690 with PROXY v2.
+3. tannbru-contact verifies the solution and sends a signed request to M-Con.
+4. M-Con queues the message for its configured provider, such as SMTP or Graph.
 
-## Architektur
+## Getting started
 
-```
-Browser (static HTML)
-   │  GET  /api/altcha/challenge
-   │  POST /api/contact  { …, altcha }
-   ▼
-Reverse-Proxy (TLS, SeDat: PROXY v2)
-   └── /api/*  →  tannbru-contact 127.0.0.1:8690
-                      ├─ ALTCHA CreateChallenge / VerifySolution
-                      └─ HMAC → M-Con → SMTP / Graph / …
-```
-
-## Schnellstart
-
-| Schritt | Doku |
-|---|---|
-| Installieren & updaten | [`docs/INSTALL.md`](docs/INSTALL.md) |
-| API | [`docs/API.md`](docs/API.md) |
-| Frontend einbauen | [`docs/FRONTEND.md`](docs/FRONTEND.md) |
-| Sicherheit und Bibliotheken | [`docs/SECURITY.md`](docs/SECURITY.md) |
-| HTML-Beispiel | [`examples/static-form/`](examples/static-form/) |
-| Projektpflege | [`DOKUMENTATION.md`](DOKUMENTATION.md) |
+See [Installation](docs/INSTALL.md), [API](docs/API.md), [Frontend](docs/FRONTEND.md),
+[Security](docs/SECURITY.md), [Maintenance](DOCUMENTATION.md) and the
+[static form](examples/static-form/). The contact directory contains the Go
+service, build scripts and sample configuration. The deploy directory contains
+the systemd unit and M-Con and SeDat examples.
 
 ```bash
 cd contact
-go mod tidy
-go build -ldflags "-X main.Version=$(cat ../VERSION)" -o tannbru-contact .
-./tannbru-contact -config config.example.yaml   # Secrets vorher setzen!
+go mod verify && go test ./... && go build -o tannbru-contact .
+./tannbru-contact -config /etc/tannbru-contact/config.yaml
 ```
 
-## Struktur
+Set independent secrets and real sender and recipient addresses before startup.
+See [VERSION](VERSION) for the current patch and [Changelog](CHANGELOG.md) for releases.
 
-```
-tannbru/
-├── LICENSE / NOTICE
-├── VERSION / CHANGELOG.md / README.md / DOKUMENTATION.md
-├── contact/                 ← Go-Dienst tannbru-contact
-│   ├── main.go
-│   ├── config.example.yaml
-│   └── build.sh / build.ps1
-├── deploy/                  ← systemd, M-Con-/SeDat-Vorlagen
-├── docs/
-└── examples/static-form/    ← fertiges Minimal-Formular + ALTCHA-Widget
-```
+## Publisher and license
 
-## Versionierung
+Ing. Wolfgang Preier, Penguin Power Communication, Sportplatzgasse 3,
+7441 Pilgersdorf, Austria. [Website](https://ppc.at) ·
+[Email](mailto:preier@ppc.at) · [Phone](tel:+436648585826).
 
-Schema: `0.1.0.<Patchnummer>` – Patch startet bei **1** und wird bei jeder Veröffentlichung erhöht.
+Co-author — Grok 4.7 (SpaceXSI).
 
-## Verwandte Projekte
-
-- M-Con: https://github.com/WPreier/M-Con  
-- Referenz-Einsatz ppc.at: https://github.com/WPreier/PPCWeb  
-- ALTCHA: https://altcha.org  
-
-## Hersteller
-
-Ing. Wolfgang Preier  
-Penguin Power Communication  
-Sportplatzgasse 3, 7441 Pilgersdorf, Österreich  
-[ppc.at](https://ppc.at) · [preier@ppc.at](mailto:preier@ppc.at) · [+43 664 8585826](tel:+436648585826)
-
-Co-Autor: Grok 4.7 (SpaceXSI)
-
-## Lizenz
-
-Copyright 2026 Ing. Wolfgang Preier.
-
-Open Source unter der [Apache License 2.0](LICENSE): nutzen, ändern und weitergeben, so wie es ist, ohne Gewährleistung. Bedingung ist, die Lizenz und die Hinweise in [`NOTICE`](NOTICE) beizubehalten und Änderungen an Dateien zu kennzeichnen.
-
-`examples/static-form/assets/js/altcha.min.js` ist ALTCHA 1.2.0 und bleibt unter der MIT-Lizenz.
+Copyright 2026 Ing. Wolfgang Preier. The [Apache License 2.0](LICENSE)
+permits use, modification and distribution without warranty. Keep the license
+and [NOTICE](NOTICE) and identify modified files. The bundled ALTCHA 1.2.0
+widget in examples/static-form/assets/js/altcha.min.js retains its MIT license.

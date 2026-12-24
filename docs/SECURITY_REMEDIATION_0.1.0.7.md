@@ -14,23 +14,37 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-# Prüfung 0.1.0.7
+# Security review for 0.1.0.7
 
-Basis: `1dd17a2` (0.1.0.6). Die Verhaltensänderung steht in `e60f523`, der Snapshot-Workflow in `6f1121b`.
+The review started at 1dd17a2 (0.1.0.6). Commit e60f523 changed service
+behavior and 6f1121b added the source snapshot workflow.
 
-## Was der Code jetzt tut
+## Request and response contract
 
-- M-Con-Signatur nur noch HMAC-SHA-256 Version 2. Kanonische Bytes, UTF-8, Felder mit LF verbunden, kein LF am Ende: `mcon-request-v2`, Key-ID, Methode in Großbuchstaben, Pfad, Zeitstempel, Nonce, Idempotency-Key, SHA-256 des Bodys in Kleinbuchstaben. Header `X-MCon-Signature-Version: 2`. Kein automatischer Fallback.
-- `altcha_secret` und `mcon.hmac_secret` müssen je mindestens 32 Zeichen haben und verschieden sein. Die Länge allein sagt nichts über die Entropie.
-- `mcon.base_url` ist `https`, oder `http` nur mit literaler Loopback-IP. Kein Benutzer, keine Query, kein Fragment, kein Pfad außer leer oder `/`. Weiterleitungen werden nicht verfolgt.
-- Die M-Con-Antwort wird auf 1 MiB begrenzt. Erfolg nur bei HTTP 200 oder 202 und einem JSON-Feld `id`. Der Antworttext geht nicht mehr ins Log.
-- Ein zweites JSON-Dokument im Kontakt-Request ist `invalid_json`.
-- Geprüfte ALTCHA-Lösungen werden im Prozess einmal verbraucht. Der Cache hält höchstens 10 000 Einträge und liegt nicht auf der Platte. Mehrere Instanzen sehen ihn nicht.
+- Sign M-Con requests with HMAC-SHA-256 v2 only. Join these UTF-8 fields
+  with LF and omit the final LF: mcon-request-v2, key ID, uppercase method,
+  path, timestamp, nonce, idempotency key and lowercase hexadecimal body
+  SHA-256. Send `X-MCon-Signature-Version: 2`. No fallback is attempted.
+- Generate independent random altcha_secret and mcon.hmac_secret values
+  of at least 32 bytes each. Length alone cannot establish randomness.
+- Use HTTPS for mcon.base_url. HTTP is accepted only with a literal loopback
+  address. Omit user information, queries, fragments and paths other than /.
+  The HTTP client refuses redirects.
+- Limit M-Con responses to 1 MiB. Require HTTP 200 or 202 and a nonempty
+  JSON id. Keep response bodies out of logs.
+- Reject a second JSON document with invalid_json.
+- Consume each verified ALTCHA challenge once in a process-local cache of
+  at most 10,000 entries. Restarts clear the cache. Replicas do not share it.
 
-## Was offen bleibt
+## Remaining work
 
-`issued_at` kommt weiter vom Browser. Der Replay-Schutz gilt nur für den ALTCHA-Payload in diesem Prozess. Ein gemeinsamer Speicher für mehrere Instanzen fehlt.
+The browser supplies issued_at. The replay check protects the challenge
+only within one process. Multiple instances need a shared persistence layer.
 
-## Ausrollen
+## Deployment history
 
-Zusammen mit M-Con ab 0.2.7. Auf kmbhelp seit 2026-12-10: tannbru 0.1.0.7 und M-Con 0.2.8. `tls_insecure_skip_verify` ist dort entfernt. Das abgelaufene Relay-Zertifikat hängt als `tls_ca_bundle`, mit `tls_allow_expired: true` und `tls_server_name` auf den Zertifikatsnamen. Die tannbru-Geheimnisse waren bereits mindestens 32 Zeichen und verschieden.
+Use M-Con 0.2.7 or later. On 2026-12-10 kmbhelp ran tannbru 0.1.0.7 with
+M-Con 0.2.8. The deployment removed tls_insecure_skip_verify and used
+tls_ca_bundle, tls_allow_expired and a matching tls_server_name for an expired
+relay certificate. Replace that certificate and retire the exception.
+The two tannbru secrets already met the length and separation requirements.

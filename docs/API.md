@@ -16,89 +16,62 @@ limitations under the License.
 
 # tannbru-contact API
 
-Basis-URL hinter dem Proxy typisch `https://Ihre-Domain` mit Pfaden `/api/…`.  
-Direkt am Dienst (nur Loopback): `http://127.0.0.1:8690`.
+Publish /api/ through your HTTPS origin. The local service normally listens
+at http://127.0.0.1:8690. Keep management endpoints on loopback.
 
----
+## GET /healthz
 
-## `GET /healthz`
+Returns HTTP 200 with the text `ok`.
 
-Antwort: `200` Text `ok`
-
----
-
-## `GET /version`
+## GET /version
 
 ```json
-{"version":"0.1.0.7","service":"tannbru-contact"}
+{"version":"0.1.0.8","service":"tannbru-contact"}
 ```
 
----
+## GET /api/altcha/challenge
 
-## `GET /api/altcha/challenge`
+Returns JSON with algorithm, challenge, salt, signature and maxNumber.
+The salt contains an expires value in Unix seconds. The default lifetime is
+600 seconds. The widget can use refetchonexpire to replace expired challenges.
+VerifySolution rejects expired submissions. CORS follows allowed_origins.
 
-Erzeugt eine ALTCHA-Challenge (JSON). CORS laut `allowed_origins`.
+## POST /api/contact
 
-`salt` enthält `expires` (Unix-Sekunden) aus `altcha_expires_seconds` (Default 600). Das Widget kann mit `refetchonexpire` neu laden. `VerifySolution` lehnt abgelaufene Lösungen ab.
-
-Erwartung: Felder `algorithm`, `challenge`, `salt`, `signature`, `maxNumber`, …
-
----
-
-## `POST /api/contact`
-
-`Content-Type: application/json`, Body max. 64 KiB.
-
-### Request
+Send a single application/json document of at most 64 KiB.
 
 ```json
 {
-  "name": "Max Muster",
-  "email": "max@example.at",
-  "phone": "+43 …",
+  "name": "Alex Example",
+  "email": "alex@example.org",
+  "phone": "",
   "topic": "sonstiges",
-  "message": "Hallo …",
+  "message": "Please contact me.",
   "privacy": true,
   "website": "",
-  "altcha": "<Lösung vom Widget>",
+  "altcha": "<widget output>",
   "issued_at": 1733220000
 }
 ```
 
-| Feld | Pflicht | Hinweis |
+Replace the example timestamp with the Unix time when the form opened.
+Provide a name of 1–120 characters, a bare email address, a message of
+1–5000 characters, privacy consent set to true and a valid widget response.
+Phone is optional and limited to 40 characters. A supplied topic must match
+the configured list when present. Keep the website honeypot empty.
+
+| HTTP | Result | Meaning |
 |---|---|---|
-| `name` | ja | 1–120 Zeichen |
-| `email` | ja | nackte Adresse (`max@example.at`). `Name <…>` ist `invalid_email` |
-| `message` | ja | 1–5000 Zeichen |
-| `privacy` | ja | muss `true` |
-| `altcha` | ja | VerifySolution serverseitig |
-| `issued_at` | ja | Unix-Sekunden beim Formular-Laden |
-| `phone` | nein | max. 40 |
-| `topic` | nein | wenn `allowed_topics` gesetzt: nur diese Werte |
-| `website` | nein | **Honeypot** – wenn nicht leer: still `202`, keine Mail |
+| 202 | accepted | The response may contain an ID. A filled honeypot also returns 202 without sending mail. |
+| 400 | invalid_json, privacy_required, invalid_*, too_fast, form_expired, captcha_failed, captcha_required, captcha_reused_or_capacity | Correct the form or request a new challenge. The replay cache may be full. |
+| 403 | forbidden | Origin must match. Without Origin, Referer must equal an allowed origin or continue with / or ?. An empty list permits all origins. |
+| 429 | rate_limited | The token bucket or the independent per-IP window rejected the request. |
+| 502 | send_failed | M-Con rejected the signed request or returned an unusable response. Delivery may be uncertain. |
 
-### Antworten
+## Service boundary
 
-| HTTP | `error` / Status | Bedeutung |
-|---|---|---|
-| 202 | `status: accepted` (+ optional `id`) | OK / Honeypot |
-| 400 | `invalid_json`, `privacy_required`, `invalid_*`, `too_fast`, `form_expired`, `captcha_failed`, `captcha_required`, `captcha_reused_or_capacity` | Validierung. `captcha_reused_or_capacity`: dieselbe Challenge wurde schon verbraucht, oder der Prozesscache (10 000 Einträge) ist voll |
-| 403 | `forbidden` | `Origin` fehlt oder passt nicht. Ohne `Origin` zählt `Referer` nur bei exaktem Origin oder Prefix `Origin/` bzw. `Origin?`. Leeres `allowed_origins` lässt alles zu |
-| 429 | `rate_limited` | Token-Bucket (`rps`/`burst`) oder Fenster (`per_ip_max`) |
-| 502 | `send_failed` | M-Con-Fehler. Der Dienst signiert nur HMAC v2 (`X-MCon-Signature-Version: 2`). M-Con vor 0.2.7 lehnt das ab |
-
----
-
-## Sicherheit
-
-- Listen nur Loopback
-- HMAC-SHA-256, Vertrag `mcon-request-v2`: Key-ID, Methode, Pfad, Zeit, Nonce, Idempotency-Key, SHA-256 des Bodys. Kein Fallback auf die alte Signatur
-- `altcha_secret` und `mcon.hmac_secret` je mindestens 32 Zeichen und verschieden
-- `mcon.base_url`: `https`, oder `http` nur mit literaler Loopback-Adresse. Keine Weiterleitungen
-- Eine geprüfte ALTCHA-Lösung gilt im Prozess nur einmal, höchstens 10 000 Einträge, nicht über Neustarts oder mehrere Instanzen hinweg
-- M-Con-Antwort höchstens 1 MiB, JSON mit `id`, sonst `send_failed`
-- HMAC-Secret für M-Con und ALTCHA nur serverseitig
-- Rate-Limit, Timing, Honeypot, Origin-Check
-- Client-IP aus PROXY Protocol, sonst Socket. `X-Real-IP` nur bei `trust_real_ip: true` und Loopback-Verbindung, genau eine Adresse ohne Komma
-
-`rps: 0` schaltet den Token-Bucket ab. Das Fenster bleibt. `rps` > 0 und `burst` 0 wird zu Burst 3.
+Use M-Con 0.2.7 or later with HMAC v2. See the [signature and response rules](SECURITY_REMEDIATION_0.1.0.7.md).
+Keep secrets on the server. Client identity comes from PROXY protocol or the
+socket. A single X-Real-IP value without commas is accepted only with
+trust_real_ip enabled on loopback. Setting rps to zero disables only the
+token bucket. With positive rps and zero burst, the effective burst is three.

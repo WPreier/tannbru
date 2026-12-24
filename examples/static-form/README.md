@@ -14,17 +14,18 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-# Beispiel: statisches Kontaktformular
+# Static contact form example
 
-1. `tannbru-contact` starten (Config mit `allowed_origins` für Ihre Test-URL).
-2. Proxy oder lokaler Dev-Proxy: `/api/` → `http://127.0.0.1:8690`.
-3. Diesen Ordner als Static Root ausliefern, z. B.:
+1. Start tannbru-contact with your test origin in allowed_origins.
+2. Route /api/ to http://127.0.0.1:8690 while preserving the prefix.
+3. Serve this directory as the static root.
 
 ```bash
 cd examples/static-form
-python -m http.server 8000
+python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Ohne Proxy schlägt `/api/altcha/challenge` fehl – dann z. B. Caddy/Nginx vorne oder einen kleinen Reverse-Proxy nutzen. Hinter SeDat: PROXY v2 laut `deploy/sedat-snippet.toml`. Hinter Nginx/Caddy mit gesetztem `X-Real-IP`: `trust_real_ip: true`.
-
-ALTCHA-Widget: `assets/js/altcha.min.js` (vendored 1.2.0).
+The static server alone cannot answer /api/altcha/challenge. Use the
+[SeDat example](../../deploy/sedat-snippet.toml) with PROXY v2. With Nginx
+or Caddy, enable trust_real_ip only if the proxy overwrites X-Real-IP.
+The ALTCHA widget in assets/js/altcha.min.js is version 1.2.0.
